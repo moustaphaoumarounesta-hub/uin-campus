@@ -3,6 +3,7 @@ project(uin_restauration LANGUAGES CXX)
 
 add_library(uincampus_restauration
     src/Montant.cpp
+    src/Carte.cpp
 )
 
 target_include_directories(uincampus_restauration 
