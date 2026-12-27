@@ -2,12 +2,37 @@
 #include "uincampus/restauration/Montant.hpp"
 
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
+namespace {
+
+void vider_entree() {
+    std::cin.clear();
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+}
+
+const char* nom_etat(uin::restauration::EtatCarte etat) {
+    return etat == uin::restauration::EtatCarte::Active ? "ACTIVE" : "BLOQUEE";
+}
+
+const char* nom_profil(uin::restauration::ProfilUsager profil) {
+    switch (profil) {
+        case uin::restauration::ProfilUsager::Etudiant:
+            return "Etudiant";
+        case uin::restauration::ProfilUsager::Personnel:
+            return "Personnel";
+        case uin::restauration::ProfilUsager::Invite:
+            return "Invite";
+    }
+    return "Inconnu";
+}
+
+}  // namespace
+
 int main(int argc, char* argv[]) {
     using uin::restauration::Carte;
-    using uin::restauration::EtatCarte;
     using uin::restauration::Montant;
     using uin::restauration::ProfilUsager;
 
@@ -27,29 +52,81 @@ int main(int argc, char* argv[]) {
 
     Carte carte{"CARTE-001", "MAT-2026-01", ProfilUsager::Etudiant};
 
-    std::cout << "=== UIN-Campus : Module Restauration ===\n";
-    std::cout << "Carte: " << carte.id_carte() << " (" << carte.matricule() << ")\n";
+    int choix = -1;
+    while (true) {
+        std::cout << "\n=== UIN-Campus : Carte Restauration ===\n"
+                  << "Carte: " << carte.id_carte() << " | Matricule: " << carte.matricule()
+                  << " | Profil: " << nom_profil(carte.profil()) << "\n"
+                  << "Etat: " << nom_etat(carte.etat())
+                  << " | Solde: " << carte.solde()
+                  << " | Depense jour: " << carte.depense_jour() << "\n"
+                  << "1. Recharger\n"
+                  << "2. Payer un repas (tarif par defaut: " << Carte::tarif_par_defaut(carte.profil()) << ")\n"
+                  << "3. Payer un montant personnalise\n"
+                  << "4. Bloquer la carte\n"
+                  << "5. Debloquer la carte\n"
+                  << "6. Afficher l'historique\n"
+                  << "7. Reinitialiser le compteur journalier\n"
+                  << "0. Quitter\n"
+                  << "Choix : ";
 
-    carte.recharger(Montant{5000});
-    std::cout << "Apres recharge 5000 FCFA -> solde: " << carte.solde() << "\n";
+        if (!(std::cin >> choix)) {
+            vider_entree();
+            std::cout << "Entree invalide.\n";
+            continue;
+        }
 
-    Montant repas = Carte::tarif_par_defaut(carte.profil());
-    carte.payer_repas(repas);
-    std::cout << "Apres 1 repas (" << repas << ") -> solde: " << carte.solde()
-              << ", depense jour: " << carte.depense_jour() << "\n";
+        if (choix == 0) {
+            break;
+        }
 
-    carte.bloquer();
-    try {
-        carte.payer_repas(repas);
-    } catch (const std::exception& e) {
-        std::cout << "Blocage OK: " << e.what() << "\n";
-    }
-
-    carte.debloquer();
-    std::cout << "Historique (" << carte.historique().size() << " operations):\n";
-    for (const auto& op : carte.historique()) {
-        std::cout << "  - " << op.type << " | " << op.montant
-                  << " | solde apres: " << op.solde_apres << "\n";
+        try {
+            if (choix == 1) {
+                long long val = 0;
+                std::cout << "Montant a recharger (FCFA) : ";
+                if (!(std::cin >> val)) {
+                    vider_entree();
+                    std::cout << "Montant invalide.\n";
+                    continue;
+                }
+                carte.recharger(Montant{val});
+                std::cout << "Recharge effectuee. Nouveau solde: " << carte.solde() << "\n";
+            } else if (choix == 2) {
+                Montant tarif = Carte::tarif_par_defaut(carte.profil());
+                carte.payer_repas(tarif);
+                std::cout << "Repas paye (" << tarif << "). Solde: " << carte.solde() << "\n";
+            } else if (choix == 3) {
+                long long val = 0;
+                std::cout << "Montant du repas (FCFA) : ";
+                if (!(std::cin >> val)) {
+                    vider_entree();
+                    std::cout << "Montant invalide.\n";
+                    continue;
+                }
+                carte.payer_repas(Montant{val});
+                std::cout << "Repas paye. Solde: " << carte.solde() << "\n";
+            } else if (choix == 4) {
+                carte.bloquer();
+                std::cout << "Carte bloquee.\n";
+            } else if (choix == 5) {
+                carte.debloquer();
+                std::cout << "Carte debloquee.\n";
+            } else if (choix == 6) {
+                const auto& hist = carte.historique();
+                std::cout << "Historique (" << hist.size() << " operation(s)):\n";
+                for (const auto& op : hist) {
+                    std::cout << "  - " << op.type << " | " << op.montant
+                              << " | solde apres: " << op.solde_apres << "\n";
+                }
+            } else if (choix == 7) {
+                carte.reinitialiser_jour();
+                std::cout << "Compteur journalier reinitialise.\n";
+            } else {
+                std::cout << "Choix inconnu.\n";
+            }
+        } catch (const std::exception& e) {
+            std::cout << "Erreur : " << e.what() << "\n";
+        }
     }
 
     return 0;
