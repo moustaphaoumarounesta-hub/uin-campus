@@ -22,3 +22,7 @@ target_link_libraries(uin-restauration
 )
 
 target_compile_options(uin-restauration PRIVATE -Wall -Wextra)
+enable_testing()
+add_executable(uin-restauration-tests tests/test_restauration.cpp)
+target_link_libraries(uin-restauration-tests PRIVATE uincampus_restauration)
+add_test(NAME restauration_tests COMMAND uin-restauration-tests)
